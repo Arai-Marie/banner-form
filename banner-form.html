@@ -406,6 +406,31 @@
     .btn-submit { display: none; }
   }
 </style>
+<script>
+// 2営業日後を計算してデフォルト値にセット
+(function() {
+  function addBusinessDays(date, days) {
+    let count = 0;
+    while (count < days) {
+      date.setDate(date.getDate() + 1);
+      const dow = date.getDay();
+      if (dow !== 0 && dow !== 6) count++; // 土日スキップ
+    }
+    return date;
+  }
+  const target = addBusinessDays(new Date(), 2);
+  const yyyy = target.getFullYear();
+  const mm = String(target.getMonth() + 1).padStart(2, '0');
+  const dd = String(target.getDate()).padStart(2, '0');
+  const minDate = `${yyyy}-${mm}-${dd}`;
+  const input = document.getElementById('deliveryDate');
+  if (input) {
+    input.value = minDate;
+    input.min = minDate; // 2営業日より前は選択不可
+  }
+})();
+</script>
+
 </head>
 <body>
 <div class="page">
@@ -442,7 +467,7 @@
         </tr>
         <tr>
           <td class="label">ご希望納品日<span class="sub">※最短2営業日</span></td>
-          <td class="input"><input class="input-line" type="text" placeholder="例）6月20日ごろ"></td>
+          <td class="input"><input class="input-line" type="date" id="deliveryDate" name="delivery"></td>
         </tr>
       </table>
     </div>
@@ -491,14 +516,14 @@
       </div>
 
       <p style="font-size:13px; color:#4A6278; margin-bottom:16px;">
-        ご希望のテイストをひとつお選びください。迷う場合は「おまかせ」をご選択いただくと、求人内容に合わせてご提案します。
+        ご希望のテイストをお選びください（複数選択可）。迷う場合は「おまかせ」をご選択いただくと、求人内容に合わせてご提案します。
       </p>
 
       <div class="taste-grid">
 
         <!-- ポップ -->
         <label class="taste-card">
-          <input type="radio" name="taste" value="pop">
+          <input type="checkbox" name="taste" value="pop">
           <div class="taste-check">✓</div>
           <div class="taste-inner">
             <div class="taste-mock mock-pop">
@@ -515,7 +540,7 @@
 
         <!-- クール -->
         <label class="taste-card">
-          <input type="radio" name="taste" value="cool">
+          <input type="checkbox" name="taste" value="cool">
           <div class="taste-check">✓</div>
           <div class="taste-inner">
             <div class="taste-mock mock-cool">
@@ -531,7 +556,7 @@
 
         <!-- ナチュラル -->
         <label class="taste-card">
-          <input type="radio" name="taste" value="natural">
+          <input type="checkbox" name="taste" value="natural">
           <div class="taste-check">✓</div>
           <div class="taste-inner">
             <div class="taste-mock mock-natural">
@@ -548,7 +573,7 @@
 
         <!-- フォーマル -->
         <label class="taste-card">
-          <input type="radio" name="taste" value="formal">
+          <input type="checkbox" name="taste" value="formal">
           <div class="taste-check">✓</div>
           <div class="taste-inner">
             <div class="taste-mock mock-formal">
@@ -564,7 +589,7 @@
 
         <!-- シンプル -->
         <label class="taste-card">
-          <input type="radio" name="taste" value="simple">
+          <input type="checkbox" name="taste" value="simple">
           <div class="taste-check">✓</div>
           <div class="taste-inner">
             <div class="taste-mock mock-simple">
@@ -580,7 +605,7 @@
 
         <!-- おまかせ -->
         <label class="taste-card">
-          <input type="radio" name="taste" value="omakase">
+          <input type="checkbox" name="taste" value="omakase">
           <div class="taste-check">✓</div>
           <div class="taste-inner">
             <div class="taste-mock mock-omakase">
@@ -625,6 +650,17 @@
             </div>
             <div class="hint">「その他」の場合はサイズ（px）をご記入ください</div>
             <input class="input-line" type="text" placeholder="例）1200×628px" style="margin-top:10px;">
+          </td>
+        </tr>
+        <tr>
+          <td class="label">制作枚数<span class="sub">基本は4枚パック</span></td>
+          <td class="input">
+            <div class="check-group">
+              <label class="check-item"><input type="radio" name="count" value="4"> 4枚パック（おすすめ）</label>
+              <label class="check-item"><input type="radio" name="count" value="8"> 8枚パック</label>
+              <label class="check-item"><input type="radio" name="count" value="other"> その他</label>
+            </div>
+            <input class="input-line" type="text" name="countOther" placeholder="例）2枚、6枚 など" style="margin-top:10px;">
           </td>
         </tr>
         <tr>
@@ -697,8 +733,6 @@ function submitForm() {
   const company = document.querySelector('input[placeholder*="株式会社"]').value.trim();
   const name    = document.querySelector('input[placeholder*="山田"]').value.trim();
   const email   = document.querySelector('input[type="email"]').value.trim();
-  const taste   = document.querySelector('input[name="taste"]:checked');
-
   if (!company || !name || !email) {
     msg.style.display = 'block';
     msg.style.background = '#FFF3F3';
@@ -720,9 +754,11 @@ function submitForm() {
     target:    inputs[5].value.trim(),
     message:   textareas[0].value.trim(),
     ngWord:    inputs[6].value.trim(),
-    taste:     taste ? taste.value : '未選択',
+    taste:     Array.from(document.querySelectorAll('input[name="taste"]:checked')).map(el => el.value).join('、') || '未選択',
     material:  getCheckedLabels('.check-group:nth-of-type(1) input'),
     media:     getCheckedLabels('.check-group:nth-of-type(2) input'),
+    count:     (document.querySelector('input[name="count"]:checked') || {value:''}).value,
+    countOther: document.querySelector('input[name="countOther"]') ? document.querySelector('input[name="countOther"]').value.trim() : '',
     otherSize: inputs[7] ? inputs[7].value.trim() : '',
     reference: textareas[1].value.trim(),
     remarks:   textareas[2].value.trim(),
